@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>经销商管理系统</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 动画过渡类 */
+        .transition-all-fast {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .accordion-content {
+            transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+        .accordion-content.expanded {
+            max-height: 500px; /* 足够容纳内容的高度 */
+            opacity: 1;
+        }
+
+        .drawer-overlay {
+            transition: opacity 0.3s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .drawer-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .drawer-content {
+            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            transform: translateX(100%);
+        }
+        .drawer-content.open {
+            transform: translateX(0);
+        }
+
+        .dropdown-menu {
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            opacity: 0;
+            transform: translateY(-10px);
+            pointer-events: none;
+        }
+        .dropdown-menu.open {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .tooltip-content {
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            opacity: 0;
+            transform: translate(-50%, 5px);
+            pointer-events: none;
+        }
+        .tooltip-content.open {
+            opacity: 1;
+            transform: translate(-50%, 0);
+            pointer-events: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="flex items-center justify-center min-h-screen bg-gray-200 py-6">
+        <!-- 手机壳容器 -->
+        <div class="flex flex-col w-[375px] h-[812px] bg-slate-50 relative overflow-hidden font-sans shadow-2xl rounded-[40px] border-[8px] border-[#1a1a1a]">
+            
+            <!-- 状态栏 -->
+            <div class="px-8 pt-0 pb-2 flex justify-between items-center text-[14px] font-bold bg-white">
+                <span>9:41</span>
+                <div class="flex gap-1.5 items-end">
+                    <div class="flex gap-[1.5px] items-end h-3.5">
+                        <div class="w-[2.5px] h-[30%] bg-black rounded-full"></div>
+                        <div class="w-[2.5px] h-[50%] bg-black rounded-full"></div>
+                        <div class="w-[2.5px] h-[80%] bg-black rounded-full"></div>
+                        <div class="w-[2.5px] h-[100%] bg-black rounded-full"></div>
+                    </div>
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12.55a11 11 0 0 1 14.08 0" /><path d="M1.42 9a16 16 0 0 1 21.16 0" /><path d="M8.53 16.11a6 6 0 0 1 6.95 0" /><line x1="12" y1="20" x2="12.01" y2="20" /></svg>
+                    <div class="w-6.5 h-3.5 border border-black/30 rounded-[3px] relative p-[1.5px]">
+                        <div class="w-full h-full bg-black rounded-[1.5px]"></div>
+                        <div class="absolute -right-[3.5px] top-1/2 -translate-y-1/2 w-[2.5px] h-2 bg-black/30 rounded-r-full"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 动态头部 (普通导航/搜索) -->
+            <div id="header-container" class="bg-white px-4 flex items-center justify-between relative z-40 border-b border-[#F5F6F8] h-[48px]">
+                <!-- 通过 JS 渲染 -->
+            </div>
+
+            <!-- 主内容区域 -->
+            <div class="flex-1 overflow-y-auto no-scrollbar pb-32">
+                <!-- 省市区与排序栏 -->
+                <div class="bg-white px-4 py-3 relative z-40 border-b border-slate-50">
+                    <div class="flex items-center justify-between relative">
+                        <div id="region-filters-container" class="flex items-center gap-4 overflow-x-auto no-scrollbar">
+                            <!-- 通过 JS 渲染 -->
+                        </div>
+                        <div class="relative shrink-0 ml-2">
+                            <button onclick="App.toggleSort()" class="flex items-center gap-1 text-[13px] text-[#3B7CFF] font-bold bg-blue-50 px-2.5 py-1 rounded-lg">
+                                <span id="current-sort-label">目标达成 (SI)</span>
+                                <i data-lucide="chevron-down" id="sort-icon" class="w-3.5 h-3.5 transition-transform"></i>
+                            </button>
+                            <!-- 排序下拉菜单 -->
+                            <div id="sort-dropdown" class="dropdown-menu absolute top-full right-0 mt-2 bg-white shadow-2xl rounded-2xl border border-[#EEEEEE] min-w-[140px] z-50 py-2">
+                                <!-- 通过 JS 渲染 -->
+                            </div>
+                        </div>
+                        <!-- 区域下拉菜单 -->
+                        <div id="region-dropdown" class="dropdown-menu absolute top-full left-0 right-0 bg-white shadow-xl rounded-b-xl border-t border-[#F5F6F8] max-h-60 overflow-y-auto z-50 py-2">
+                             <!-- 通过 JS 渲染 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 时间进度栏 -->
+                <div class="bg-white pt-2 pb-2 sticky top-0 z-30 border-b border-[#F5F6F8] shadow-sm">
+                    <div class="px-4 flex items-center justify-between gap-2">
+                        <div class="flex items-center bg-[#F5F6F8] rounded-full p-0.5 border border-[#EEEEEE] flex-1 min-w-0">
+                            <div class="flex bg-white rounded-full shadow-sm p-0.5 shrink-0" id="time-scale-container">
+                                <!-- 通过 JS 渲染 -->
+                            </div>
+                            <div class="w-[1px] h-3 bg-[#DDDDDD] mx-1.5 shrink-0"></div>
+                            <div class="relative flex-1 min-w-0">
+                                <button onclick="App.toggleTimePicker()" class="flex items-center gap-1 pr-2 py-1 w-full justify-between">
+                                    <span id="current-time-label" class="text-[12px] text-[#333333] font-bold truncate">2025年Q1</span>
+                                    <i data-lucide="calendar" class="w-3 h-3 text-[#999999] shrink-0"></i>
+                                </button>
+                                <!-- 时间下拉菜单 -->
+                                <div id="time-dropdown" class="dropdown-menu absolute top-full left-0 mt-2 bg-white shadow-2xl rounded-2xl border border-[#EEEEEE] min-w-[120px] max-h-60 overflow-y-auto z-50 py-2">
+                                    <!-- 通过 JS 渲染 -->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-[#E8EFFF] rounded-full px-2.5 py-1.5 flex items-center gap-1 border border-[#D0E0FF] shrink-0">
+                            <span class="text-[11px] text-[#3B7CFF] font-bold whitespace-nowrap">时间进度</span>
+                            <span class="text-[11px] text-[#3B7CFF] font-black">66%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 经销商卡片列表 -->
+                <div id="distributors-container" class="bg-white px-4 space-y-3 pb-8 pt-3">
+                    <!-- 通过 JS 渲染 -->
+                </div>
+            </div>
+
+            <!-- 底部导航 -->
+            <div id="bottom-nav-container" class="absolute bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-slate-100 px-4 pt-2 pb-6 flex justify-between items-center z-50">
+                <!-- 通过 JS 渲染 -->
+            </div>
+
+            <!-- 全局遮罩层 (用于下拉菜单) -->
+            <div id="global-overlay" onclick="App.closeAllDropdowns()" class="absolute inset-0 bg-black/5 z-10 hidden"></div>
+            
+            <!-- 筛选抽屉 -->
+            <div id="filter-drawer-overlay" onclick="App.closeFilterDrawer()" class="drawer-overlay fixed inset-0 bg-black/40 z-[100]"></div>
+            <div id="filter-drawer" class="drawer-content fixed top-0 right-0 bottom-0 w-[85%] max-w-sm bg-white z-[101] flex flex-col shadow-2xl">
+                <div class="px-5 py-6 flex items-center justify-between border-b border-slate-50">
+                    <h2 class="text-[18px] font-black text-slate-900">筛选</h2>
+                    <button onclick="App.closeFilterDrawer()" class="p-1.5 bg-slate-50 rounded-full active:scale-95 transition-transform">
+                        <i data-lucide="x" class="w-5 h-5 text-slate-400"></i>
+                    </button>
+                </div>
+                <div id="filter-drawer-content" class="flex-1 overflow-y-auto p-5">
+                    <!-- 通过 JS 渲染 -->
+                </div>
+                <div class="p-5 flex gap-4 border-t border-slate-50">
+                    <button onclick="App.resetFilters()" class="flex-1 py-3.5 bg-slate-50 text-slate-500 rounded-2xl text-[14px] font-bold active:scale-95 transition-transform">重置</button>
+                    <button onclick="App.closeFilterDrawer()" class="flex-[2] py-3.5 bg-blue-600 text-white rounded-2xl text-[14px] font-bold shadow-xl shadow-blue-100 active:scale-95 transition-transform">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Data & Types ---
+        const REGIONS = [
+            {
+                name: '江苏省',
+                children: [
+                    { name: '南京市', children: [{ name: '玄武区' }, { name: '秦淮区' }, { name: '建邺区' }, { name: '鼓楼区' }] },
+                    { name: '苏州市', children: [{ name: '姑苏区' }, { name: '虎丘区' }, { name: '吴中区' }, { name: '相城区' }] },
+                    { name: '无锡市', children: [{ name: '梁溪区' }, { name: '锡山区' }, { name: '惠山区' }, { name: '滨湖区' }] }
+                ]
+            },
+            {
+                name: '浙江省',
+                children: [
+                    { name: '杭州市', children: [{ name: '上城区' }, { name: '拱墅区' }, { name: '西湖区' }, { name: '滨江区' }] },
+                    { name: '宁波市', children: [{ name: '海曙区' }, { name: '江北区' }, { name: '北仑区' }, { name: '镇海区' }] }
+                ]
+            },
+            {
+                name: '上海市',
+                children: [
+                    { name: '上海市', children: [{ name: '黄浦区' }, { name: '徐汇区' }, { name: '长宁区' }, { name: '静安区' }] }
+                ]
+            }
+        ];
+
+        const MOCK_DISTRIBUTORS = [
+            {
+                id: '1', name: '无锡田朵电子科技有限公司', type: '一级商', status: '合作中',
+                locations: ['连云港', '宿州', '南通', '无锡'], joinDate: '2023年1月', partnershipDuration: '3年2个月',
+                estimatedCapital: 1280, storeSize: 120, directStores: 100, inventoryTurnover: 24, tags: [],
+                metrics: {
+                    time: 66,
+                    si: { current: 1800, target: 2000, growth: 35 }, purchase: { current: 1800, target: 2000, growth: 35 },
+                    so: { current: 1800, target: 2000, growth: 35 }, abnormalRate: 5, abnormalLimit: 7,
+                    abnormalActivation: 56, saStoreScale: { current: 180, target: 200, growth: 35 }, remoteRate: 8
+                }
+            },
+            {
+                id: '1-2', name: '南京讯之飞数字技术有限公司', type: '一级商', status: '合作中',
+                locations: ['南京', '镇江', '扬州'], joinDate: '2022年11月', partnershipDuration: '3年4个月',
+                estimatedCapital: 1560, storeSize: 150, directStores: 120, inventoryTurnover: 21, tags: [],
+                metrics: {
+                    time: 66,
+                    si: { current: 2200, target: 2500, growth: 28 }, purchase: { current: 2100, target: 2500, growth: 25 },
+                    so: { current: 2000, target: 2500, growth: 30 }, abnormalRate: 4.2, abnormalLimit: 7,
+                    abnormalActivation: 42, saStoreScale: { current: 210, target: 230, growth: 20 }, remoteRate: 5
+                }
+            },
+            {
+                id: '1-3', name: '苏州恒泰数码商贸有限公司', type: '一级商', status: '合作中',
+                locations: ['苏州', '昆山', '常熟'], joinDate: '2021年9月', partnershipDuration: '4年6个月',
+                estimatedCapital: 2100, storeSize: 185, directStores: 150, inventoryTurnover: 18, tags: [],
+                metrics: {
+                    time: 66,
+                    si: { current: 3200, target: 3500, growth: 15 }, purchase: { current: 3100, target: 3500, growth: 12 },
+                    so: { current: 3000, target: 3500, growth: 18 }, abnormalRate: 2.5, abnormalLimit: 7,
+                    abnormalActivation: 25, saStoreScale: { current: 280, target: 300, growth: 10 }, remoteRate: 2
+                }
+            },
+            {
+                id: '2', name: '无锡田朵电子分销服务中心', type: '下级商', status: '合作中',
+                locations: ['无锡', '江阴'], joinDate: '2023年6月', partnershipDuration: '1年9个月',
+                estimatedCapital: 450, storeSize: 45, directStores: 30, inventoryTurnover: 4.2, tags: [],
+                metrics: {
+                    time: 66,
+                    si: { current: 600, target: 800, growth: 22 }, purchase: { current: 580, target: 800, growth: 18 },
+                    so: { current: 550, target: 800, growth: 25 }, abnormalRate: 1.5, abnormalLimit: 7,
+                    abnormalActivation: 8, saStoreScale: { current: 40, target: 50, growth: 10 }
+                }
+            },
+            {
+                id: '3', name: '无锡田朵电子宜兴办事处', type: '下级商', status: '合作中',
+                locations: ['无锡', '宜兴'], joinDate: '2023年8月', partnershipDuration: '1年7个月',
+                estimatedCapital: 380, storeSize: 38, directStores: 25, inventoryTurnover: 3.5, tags: [],
+                metrics: {
+                    time: 66,
+                    si: { current: 500, target: 700, growth: 15 }, purchase: { current: 480, target: 700, growth: 12 },
+                    so: { current: 450, target: 700, growth: 20 }, abnormalRate: 1.2, abnormalLimit: 7,
+                    abnormalActivation: 4, saStoreScale: { current: 35, target: 40, growth: 8 }
+                }
+            }
+        ];
+
+        // --- State Management ---
+        const state = {
+            activeTab: '一级商',
+            timeScale: '季',
+            activeNav: '经销商',
+            sortBy: 'SI',
+            isSortOpen: false,
+            isSearchExpanded: false,
+            searchQuery: '',
+            
+            selectedProvince: '',
+            selectedCity: '',
+            selectedDistrict: '',
+            activeFilter: null, // 'province' | 'city' | 'district' | null
+            
+            selectedTimeValue: '2025年-第一季度',
+            isTimePickerOpen: false,
+            
+            expandedCards: {}, // { [id]: boolean }
+            
+            selectedFilterOptions: {} // 侧边栏筛选
+        };
+
+        // --- Core Functions ---
+        const App = {
+            init() {
+                this.updateDerivedState();
+                this.renderAll();
+            },
+
+            // State Updates
+            setTab(tab) {
+                state.activeTab = tab;
+                if (tab === '下级商') state.sortBy = 'SO';
+                else state.sortBy = 'SI';
+                this.renderAll();
+            },
+            setNav(nav) {
+                state.activeNav = nav;
+                this.renderBottomNav();
+            },
+            setSearchExpanded(isExpanded) {
+                state.isSearchExpanded = isExpanded;
+                if (!isExpanded) state.searchQuery = '';
+                this.renderHeader();
+                this.renderDistributors();
+            },
+            updateSearch(query) {
+                state.searchQuery = query;
+                this.renderDistributors();
+            },
+            toggleSort() {
+                state.isSortOpen = !state.isSortOpen;
+                this.closeOtherDropdowns('sort');
+                this.renderSort();
+            },
+            setSortBy(sort) {
+                state.sortBy = sort;
+                state.isSortOpen = false;
+                this.renderSort();
+                this.renderDistributors();
+            },
+            setTimeScale(scale) {
+                state.timeScale = scale;
+                this.updateDerivedState(); // 更新 options
+                state.selectedTimeValue = state.timeOptions[0];
+                state.isTimePickerOpen = false;
+                this.renderTimeSection();
+            },
+            toggleTimePicker() {
+                state.isTimePickerOpen = !state.isTimePickerOpen;
+                this.closeOtherDropdowns('time');
+                this.renderTimeSection();
+            },
+            setTimeValue(val) {
+                state.selectedTimeValue = val;
+                state.isTimePickerOpen = false;
+                this.renderTimeSection();
+            },
+            toggleRegionFilter(type) {
+                if (state.activeFilter === type) {
+                    state.activeFilter = null;
+                } else {
+                    state.activeFilter = type;
+                }
+                this.closeOtherDropdowns('region');
+                this.renderRegionFilters();
+            },
+            setProvince(province) {
+                state.selectedProvince = province;
+                state.selectedCity = '';
+                state.selectedDistrict = '';
+                state.activeFilter = null;
+                this.renderRegionFilters();
+            },
+            setCity(city) {
+                state.selectedCity = city;
+                state.selectedDistrict = '';
+                state.activeFilter = null;
+                this.renderRegionFilters();
+            },
+            setDistrict(district) {
+                state.selectedDistrict = district;
+                state.activeFilter = null;
+                this.renderRegionFilters();
+            },
+            toggleCard(id) {
+                state.expandedCards[id] = !state.expandedCards[id];
+                this.renderDistributors();
+            },
+            toggleTooltip(event, id) {
+                event.stopPropagation();
+                const tooltip = document.getElementById(`tooltip-${id}`);
+                if (tooltip) {
+                    const isOpen = tooltip.classList.contains('open');
+                    // 关闭所有
+                    document.querySelectorAll('.tooltip-content').forEach(el => el.classList.remove('open'));
+                    if (!isOpen) tooltip.classList.add('open');
+                }
+            },
+            openFilterDrawer() {
+                document.getElementById('filter-drawer-overlay').classList.add('open');
+                document.getElementById('filter-drawer').classList.add('open');
+                this.renderDrawerContent();
+            },
+            closeFilterDrawer() {
+                document.getElementById('filter-drawer-overlay').classList.remove('open');
+                document.getElementById('filter-drawer').classList.remove('open');
+            },
+            toggleFilterOption(category, option) {
+                if (!state.selectedFilterOptions[category]) {
+                    state.selectedFilterOptions[category] = [];
+                }
+                const idx = state.selectedFilterOptions[category].indexOf(option);
+                if (idx > -1) {
+                    state.selectedFilterOptions[category].splice(idx, 1);
+                } else {
+                    state.selectedFilterOptions[category].push(option);
+                }
+                this.renderDrawerContent();
+            },
+            resetFilters() {
+                state.selectedFilterOptions = {};
+                this.renderDrawerContent();
+            },
+            closeAllDropdowns() {
+                state.isSortOpen = false;
+                state.isTimePickerOpen = false;
+                state.activeFilter = null;
+                document.querySelectorAll('.tooltip-content').forEach(el => el.classList.remove('open'));
+                this.renderSort();
+                this.renderTimeSection();
+                this.renderRegionFilters();
+            },
+            closeOtherDropdowns(except) {
+                if (except !== 'sort') state.isSortOpen = false;
+                if (except !== 'time') state.isTimePickerOpen = false;
+                if (except !== 'region') state.activeFilter = null;
+                this.renderGlobalOverlay();
+            },
+
+            // Helpers
+            updateDerivedState() {
+                const year = 2025;
+                if (state.timeScale === '月') {
+                    state.timeOptions = Array.from({ length: 12 }, (_, i) => `${year}年-${String(i + 1).padStart(2, '0')}月`);
+                } else if (state.timeScale === '季') {
+                    state.timeOptions = ['第一季度', '第二季度', '第三季度', '第四季度'].map(q => `${year}年-${q}`);
+                } else {
+                    state.timeOptions = ['2023年', '2024年', '2025年', '2026年'];
+                }
+            },
+            getSortedDistributors() {
+                let filtered = MOCK_DISTRIBUTORS.filter(d => d.type === state.activeTab);
+                if (state.searchQuery) {
+                    filtered = filtered.filter(d => d.name.includes(state.searchQuery));
+                }
+                return filtered.sort((a, b) => {
+                    const getValue = (d, type) => {
+                        switch (type) {
+                            case 'SI': return d.metrics.si.current / d.metrics.si.target;
+                            case '提货额': return d.metrics.purchase.current / d.metrics.purchase.target;
+                            case 'SO': return d.metrics.so.current / d.metrics.so.target;
+                            case '门店规模': return (d.metrics.saStoreScale?.current || 0) / (d.metrics.saStoreScale?.target || 1);
+                            case '门店数量': return d.storeSize;
+                            case '异地率': return d.metrics.remoteRate || 0;
+                            default: return 0;
+                        }
+                    };
+                    return getValue(b, state.sortBy) - getValue(a, state.sortBy);
+                });
+            },
+            formatTimeValue(val) {
+                if (!val) return '';
+                return val.replace('第一季度', 'Q1').replace('第二季度', 'Q2')
+                          .replace('第三季度', 'Q3').replace('第四季度', 'Q4');
+            },
+
+            // --- Render Functions ---
+            renderAll() {
+                this.renderHeader();
+                this.renderRegionFilters();
+                this.renderSort();
+                this.renderTimeSection();
+                this.renderDistributors();
+                this.renderBottomNav();
+                lucide.createIcons();
+            },
+
+            renderGlobalOverlay() {
+                const overlay = document.getElementById('global-overlay');
+                if (state.isSortOpen || state.isTimePickerOpen || state.activeFilter) {
+                    overlay.classList.remove('hidden');
+                } else {
+                    overlay.classList.add('hidden');
+                }
+            },
+
+            renderHeader() {
+                const container = document.getElementById('header-container');
+                if (!state.isSearchExpanded) {
+                    container.innerHTML = `
+                        <div class="flex items-center justify-between w-full">
+                            <div class="flex gap-8 items-end">
+                                <button onclick="App.setTab('一级商')" class="py-3 text-[15px] font-bold relative transition-colors ${state.activeTab === '一级商' ? 'text-blue-600' : 'text-slate-400'} active:scale-95 transition-all-fast">
+                                    一级商
+                                    ${state.activeTab === '一级商' ? '<div class="absolute bottom-0 left-0 right-0 h-[3px] bg-blue-600 rounded-full"></div>' : ''}
+                                </button>
+                                <button onclick="App.setTab('下级商')" class="py-3 text-[15px] font-bold relative transition-colors ${state.activeTab === '下级商' ? 'text-blue-600' : 'text-slate-400'} active:scale-95 transition-all-fast">
+                                    下级商
+                                    ${state.activeTab === '下级商' ? '<div class="absolute bottom-0 left-0 right-0 h-[3px] bg-blue-600 rounded-full"></div>' : ''}
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <button onclick="App.setSearchExpanded(true)" class="p-1 active:scale-90 transition-all-fast"><i data-lucide="search" class="w-5 h-5 text-[#666666]"></i></button>
+                                <button onclick="App.openFilterDrawer()" class="flex items-center gap-1 text-[#666666] text-[14px] active:scale-90 transition-all-fast"><i data-lucide="filter" class="w-4 h-4"></i>筛选</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="flex items-center gap-3 w-full py-2 fade-in">
+                            <div class="relative flex-1">
+                                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999999]"></i>
+                                <input type="text" id="search-input" value="${state.searchQuery}" oninput="App.updateSearch(this.value)" placeholder="搜索经销商" class="w-full pl-10 pr-4 py-1.5 bg-[#F5F6F8] rounded-full text-[14px] outline-none placeholder:text-[#999999]" autofocus />
+                            </div>
+                            <button onclick="App.setSearchExpanded(false)" class="text-[14px] text-[#3B7CFF] font-medium px-1 active:scale-95 transition-all-fast">取消</button>
+                        </div>
+                    `;
+                    // 重新聚焦
+                    setTimeout(() => {
+                        const input = document.getElementById('search-input');
+                        if (input) input.focus();
+                    }, 50);
+                }
+                lucide.createIcons();
+            },
+
+            renderRegionFilters() {
+                const container = document.getElementById('region-filters-container');
+                const dropdown = document.getElementById('region-dropdown');
+                
+                const pActive = state.activeFilter === 'province';
+                const cActive = state.activeFilter === 'city';
+                const dActive = state.activeFilter === 'district';
+                const cDisabled = !state.selectedProvince;
+                const dDisabled = !state.selectedCity;
+
+                const getBtnClass = (active, disabled) => 
+                    `flex items-center gap-1 text-[13px] whitespace-nowrap transition-colors ${disabled ? 'text-slate-200 cursor-not-allowed' : active ? 'text-blue-600 font-bold' : 'text-slate-400'} ${!disabled ? 'active:scale-95 transition-all-fast' : ''}`;
+
+                container.innerHTML = `
+                    <button onclick="App.toggleRegionFilter('province')" class="${getBtnClass(pActive, false)}">
+                        <span class="max-w-[60px] truncate">${state.selectedProvince || "省份"}</span>
+                        <i data-lucide="chevron-down" class="w-3 h-3 transition-transform ${pActive ? 'rotate-180' : ''}"></i>
+                    </button>
+                    <button onclick="App.toggleRegionFilter('city')" ${cDisabled ? 'disabled' : ''} class="${getBtnClass(cActive, cDisabled)}">
+                        <span class="max-w-[60px] truncate">${state.selectedCity || "城市"}</span>
+                        <i data-lucide="chevron-down" class="w-3 h-3 transition-transform ${cActive ? 'rotate-180' : ''}"></i>
+                    </button>
+                    <button onclick="App.toggleRegionFilter('district')" ${dDisabled ? 'disabled' : ''} class="${getBtnClass(dActive, dDisabled)}">
+                        <span class="max-w-[60px] truncate">${state.selectedDistrict || "区县"}</span>
+                        <i data-lucide="chevron-down" class="w-3 h-3 transition-transform ${dActive ? 'rotate-180' : ''}"></i>
+                    </button>
+                `;
+
+                // Render Dropdown items
+                let dropdownHtml = '';
+                if (state.activeFilter === 'province') {
+                    REGIONS.forEach(p => {
+                        const isSelected = state.selectedProvince === p.name;
+                        dropdownHtml += this.buildDropdownOption(p.name, isSelected, `App.setProvince('${p.name}')`);
+                    });
+                } else if (state.activeFilter === 'city') {
+                    const province = REGIONS.find(p => p.name === state.selectedProvince);
+                    const cities = province ? province.children : [];
+                    cities.forEach(c => {
+                        const isSelected = state.selectedCity === c.name;
+                        dropdownHtml += this.buildDropdownOption(c.name, isSelected, `App.setCity('${c.name}')`);
+                    });
+                } else if (state.activeFilter === 'district') {
+                    const province = REGIONS.find(p => p.name === state.selectedProvince);
+                    const city = province ? province.children.find(c => c.name === state.selectedCity) : null;
+                    const districts = city ? city.children : [];
+                    districts.forEach(d => {
+                        const isSelected = state.selectedDistrict === d.name;
+                        dropdownHtml += this.buildDropdownOption(d.name, isSelected, `App.setDistrict('${d.name}')`);
+                    });
+                }
+
+                dropdown.innerHTML = dropdownHtml;
+                if (state.activeFilter) {
+                    dropdown.classList.add('open');
+                } else {
+                    dropdown.classList.remove('open');
+                }
+                
+                this.renderGlobalOverlay();
+                lucide.createIcons();
+            },
+
+            renderSort() {
+                const sortLabel = state.sortBy === '门店数量' || state.sortBy === '异地率' ? state.sortBy : `目标达成 (${state.activeTab === '下级商' && state.sortBy === 'SO' ? '销量' : state.sortBy})`;
+                document.getElementById('current-sort-label').textContent = sortLabel;
+                
+                const icon = document.getElementById('sort-icon');
+                if (state.isSortOpen) icon.classList.add('rotate-180');
+                else icon.classList.remove('rotate-180');
+
+                const dropdown = document.getElementById('sort-dropdown');
+                let options = ['SI', '提货额', 'SO', '门店规模', '门店数量', '异地率'];
+                if (state.activeTab !== '一级商') options = ['SO', '门店数量']; // 下级商简化的排序选项
+
+                let html = '';
+                options.forEach(opt => {
+                    const label = opt === '门店数量' || opt === '异地率' ? opt : `目标达成 (${state.activeTab === '下级商' && opt === 'SO' ? '销量' : opt})`;
+                    html += this.buildDropdownOption(label, state.sortBy === opt, `App.setSortBy('${opt}')`);
+                });
+                dropdown.innerHTML = html;
+                
+                if (state.isSortOpen) dropdown.classList.add('open');
+                else dropdown.classList.remove('open');
+
+                this.renderGlobalOverlay();
+                lucide.createIcons();
+            },
+
+            renderTimeSection() {
+                const scaleContainer = document.getElementById('time-scale-container');
+                let html = '';
+                ['月', '季', '年'].forEach(scale => {
+                    const isActive = state.timeScale === scale;
+                    html += `<button onclick="App.setTimeScale('${scale}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${isActive ? 'bg-[#3B7CFF] text-white' : 'text-[#666666] hover:bg-slate-50'}">${scale}</button>`;
+                });
+                scaleContainer.innerHTML = html;
+
+                document.getElementById('current-time-label').textContent = this.formatTimeValue(state.selectedTimeValue);
+
+                const dropdown = document.getElementById('time-dropdown');
+                let dropHtml = '';
+                state.timeOptions.forEach(opt => {
+                    dropHtml += this.buildDropdownOption(opt, state.selectedTimeValue === opt, `App.setTimeValue('${opt}')`);
+                });
+                dropdown.innerHTML = dropHtml;
+                
+                if (state.isTimePickerOpen) dropdown.classList.add('open');
+                else dropdown.classList.remove('open');
+
+                this.renderGlobalOverlay();
+                lucide.createIcons();
+            },
+
+            buildDropdownOption(label, isSelected, onClickStr) {
+                return `
+                    <button onclick="${onClickStr}" class="w-full px-4 py-3.5 text-left text-[14px] flex items-center justify-between transition-colors hover:bg-slate-50 ${isSelected ? 'text-blue-600 font-bold' : 'text-slate-700'}">
+                        ${label}
+                        ${isSelected ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}
+                    </button>
+                `;
+            },
+
+            buildMetricBlock(label, target, value, yoy, mom) {
+                const percentage = target > 0 ? Math.round((value / target) * 100) : 0;
+                const pColor = percentage >= 100 ? 'bg-emerald-500' : 'bg-blue-500';
+                const pTextColor = percentage >= 100 ? 'text-emerald-500' : 'text-blue-500';
+                
+                return `
+                    <div class="space-y-1.5">
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-[14px] text-slate-900 font-bold">${label}</span>
+                        </div>
+                        <div class="flex items-baseline gap-1 mb-1">
+                            <span class="text-[20px] font-black text-slate-900 leading-none">${value}</span>
+                            <span class="text-[11px] text-slate-400 font-medium">(目标${target})</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full rounded-full ${pColor}" style="width: ${Math.min(percentage, 100)}%"></div>
+                            </div>
+                            <span class="text-[12px] font-black ${pTextColor}">${percentage}%</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-[11px]">
+                            <span class="flex items-center gap-0.5">
+                                <span class="text-slate-400 font-medium">同比</span>
+                                <span class="${yoy >= 0 ? 'text-rose-500' : 'text-emerald-500'} font-bold">
+                                    ${yoy >= 0 ? '↑' : '↓'}${Math.abs(yoy)}%
+                                </span>
+                            </span>
+                            <span class="flex items-center gap-0.5">
+                                <span class="text-slate-400 font-medium">环比</span>
+                                <span class="${mom >= 0 ? 'text-rose-500' : 'text-emerald-500'} font-bold">
+                                    ${mom >= 0 ? '↑' : '↓'}${Math.abs(mom)}%
+                                </span>
+                            </span>
+                        </div>
+                    </div>
+                `;
+            },
+
+            renderDistributors() {
+                const container = document.getElementById('distributors-container');
+                const distributors = this.getSortedDistributors();
+                
+                if (distributors.length === 0) {
+                    container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">没有找到符合条件的经销商</div>`;
+                    return;
+                }
+
+                let html = '';
+                distributors.forEach(d => {
+                    // 下级商默认展开，一级商依据 state.expandedCards
+                    const isExpanded = d.type === '下级商' || state.expandedCards[d.id];
+                    
+                    html += `
+                        <div class="bg-white rounded-xl py-3 px-4 border border-[#EEEEEE] shadow-sm transform transition-all duration-300">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-2 flex-1">
+                                    <button onclick="${d.type === '一级商' ? `App.toggleCard('${d.id}')` : ''}" class="font-bold text-[16px] text-slate-900 flex items-center gap-1 max-w-full ${d.type === '下级商' ? 'cursor-default' : 'active:scale-95 transition-transform'} text-left">
+                                        <span class="truncate">${d.name}</span>
+                                        ${d.type === '一级商' ? `<i data-lucide="chevron-down" class="w-4 h-4 flex-shrink-0 text-slate-300 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}"></i>` : ''}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="accordion-content ${isExpanded ? 'expanded mb-3' : ''}">
+                                <div class="text-slate-400 space-y-2 text-[12px] font-medium">
+                                    <div class="flex gap-2">${d.locations?.join(' | ')}</div>
+                                    <div class="flex gap-2">
+                                        <span><span class="text-slate-900 font-bold">${d.joinDate}</span>入驻</span>
+                                        <span>|</span>
+                                        <span>合作时间<span class="text-slate-900 font-bold">${d.partnershipDuration}</span></span>
+                                    </div>
+                                    
+                                    ${d.type === '一级商' ? `
+                                        <div class="pt-1 space-y-1.5">
+                                            <div class="flex justify-between text-[12px]">
+                                                <div class="text-slate-500">
+                                                    门店规模 <span class="text-slate-900 font-bold">${d.storeSize}</span> 
+                                                    ${d.directStores ? `<span class="text-slate-400">(SA门店<span class="text-slate-900 font-bold">${d.directStores}</span>, 直营<span class="text-slate-900 font-bold">80</span>)</span>` : ''}
+                                                </div>
+                                                <div class="text-slate-500">
+                                                    下级商 <span class="text-slate-900 font-bold">12</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50/50 rounded-lg p-2.5 mb-3.5 border border-slate-100/50">
+                                <div class="flex justify-between text-[13px]">
+                                    ${d.type === '一级商' ? `
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="text-slate-500">库存周转</span>
+                                            <span class="text-[15px] text-rose-600 font-black tracking-tight">${d.inventoryTurnover}</span>
+                                            <span class="text-[11px] text-slate-400 font-bold">${d.inventoryTurnover > 10 ? '天' : '周'}</span>
+                                        </div>
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="text-slate-500">资金盘</span>
+                                            <span class="text-[11px] text-slate-400 font-bold">约</span>
+                                            <span class="text-[15px] text-blue-700 font-black tracking-tight">${d.estimatedCapital}</span>
+                                            <span class="text-[11px] text-slate-400 font-bold">万</span>
+                                        </div>
+                                    ` : `
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="text-slate-500">门店</span>
+                                            <span class="text-[15px] text-slate-900 font-black tracking-tight">${d.storeSize}</span>
+                                        </div>
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="text-slate-500">店均销量</span>
+                                            <span class="text-[15px] text-blue-700 font-black tracking-tight">
+                                                ${d.storeSize > 0 ? Math.round(d.metrics.so.current / d.storeSize) : 0}
+                                            </span>
+                                        </div>
+                                    `}
+                                </div>
+                            </div>
+
+                            <div class="space-y-3 pt-2">
+                                ${d.type === '一级商' ? `
+                                    <div class="grid grid-cols-2 gap-x-6 gap-y-4">
+                                        ${this.buildMetricBlock('SI', d.metrics.si.target, d.metrics.si.current, d.metrics.si.growth, -5)}
+                                        ${this.buildMetricBlock('提货额', d.metrics.purchase.target, d.metrics.purchase.current, d.metrics.purchase.growth, -5)}
+                                        ${this.buildMetricBlock('SO', d.metrics.so.target, d.metrics.so.current, d.metrics.so.growth, -5)}
+                                        ${d.metrics.saStoreScale ? this.buildMetricBlock('SA店规模', d.metrics.saStoreScale.target, d.metrics.saStoreScale.current, d.metrics.saStoreScale.growth, -5) : ''}
+                                    </div>
+                                ` : `
+                                    <div class="w-full">
+                                        ${this.buildMetricBlock('销量', d.metrics.so.target, d.metrics.so.current, d.metrics.so.growth, -5)}
+                                    </div>
+                                `}
+
+                                ${d.type === '一级商' ? `
+                                    <div class="flex items-center gap-1 text-[13px] text-slate-900 pt-1 relative font-medium">
+                                        <span class="text-slate-500">异地:</span>
+                                        <span>异地数<span class="text-rose-500 font-bold">${d.metrics.abnormalActivation}</span>,</span>
+                                        <span>异地率<span class="text-rose-500 font-bold">${d.metrics.abnormalRate}%</span></span>
+                                        <span class="text-slate-400 text-[12px]">(上限${d.metrics.abnormalLimit}%)</span>
+                                        
+                                        <!-- Tooltip Component -->
+                                        <div class="relative flex items-center">
+                                            <button onclick="App.toggleTooltip(event, '${d.id}')" class="w-3.5 h-3.5 rounded-full border border-slate-300 flex items-center justify-center text-[10px] text-slate-400 ml-1 active:scale-90 transition-transform">
+                                                ?
+                                            </button>
+                                            <div id="tooltip-${d.id}" class="tooltip-content absolute bottom-full left-1/2 mb-2 w-48 p-2.5 bg-slate-900 text-white text-[11px] rounded-xl shadow-xl z-50 font-medium leading-relaxed">
+                                                异地数为”异地激活“和”异地使用“取高值
+                                                <div class="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-slate-900"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+                lucide.createIcons();
+            },
+
+            renderDrawerContent() {
+                const content = document.getElementById('filter-drawer-content');
+                let html = '';
+
+                const buildSection = (title, category, options) => {
+                    let btnHtml = '';
+                    options.forEach(opt => {
+                        const isSelected = state.selectedFilterOptions[category]?.includes(opt);
+                        btnHtml += `
+                            <button onclick="App.toggleFilterOption('${category}', '${opt}')" class="py-2.5 px-1 rounded-xl text-[12px] text-center transition-all font-bold active:scale-95 ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-500'}">
+                                ${opt}
+                            </button>
+                        `;
+                    });
+                    return `
+                        <div class="mb-8">
+                            <h3 class="text-[14px] font-black text-slate-900 mb-4">${title}</h3>
+                            <div class="grid grid-cols-3 gap-3">
+                                ${btnHtml}
+                            </div>
+                        </div>
+                    `;
+                };
+
+                if (state.activeTab === '一级商') {
+                    html += buildSection('库存周转', 'inventoryTurnover', ['10天以内', '10~20天', '20~30天', '30天以上']);
+                    html += buildSection('异地率', 'remoteRate', ['未超标', '已超标']);
+                }
+                
+                html += buildSection('盈利情况', 'profitability', ['盈利', '亏损']);
+                html += buildSection('低消门店占比', 'lowConsumptionStoreRate', ['10%以下', '10%~20%', '20%~30%', '30%以上']);
+                html += buildSection('区县覆盖占比', 'districtCoverageRate', ['100%', '90%~100%', '80%~90%', '80%以下']);
+                html += buildSection('合作时间', 'partnership', ['3年以上', '1~3年', '1年内']);
+                html += buildSection('入驻时间', 'joinDate', ['2025年', '2024年', '2023年及以前']);
+
+                content.innerHTML = html;
+            },
+
+            renderBottomNav() {
+                const container = document.getElementById('bottom-nav-container');
+                const navs = [
+                    { icon: 'layout-grid', label: '工作台' },
+                    { icon: 'users', label: '经销商' },
+                    { icon: 'store', label: '门店' },
+                    { icon: 'user', label: '我的' }
+                ];
+
+                let html = '';
+                navs.forEach(nav => {
+                    const isActive = state.activeNav === nav.label;
+                    html += `
+                        <button onclick="App.setNav('${nav.label}')" class="flex flex-col items-center gap-1 flex-1 active:scale-90 transition-transform ${isActive ? 'text-blue-600' : 'text-slate-400'}">
+                            <div class="w-6 h-6 flex items-center justify-center">
+                                <i data-lucide="${nav.icon}" class="w-6 h-6"></i>
+                            </div>
+                            <span class="text-[10px] font-medium">${nav.label}</span>
+                        </button>
+                    `;
+                });
+                container.innerHTML = html;
+                lucide.createIcons();
+            }
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            App.init();
+
+            // 点击空白处关闭 tooltip
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.tooltip-content') && !e.target.closest('button[onclick^="App.toggleTooltip"]')) {
+                    document.querySelectorAll('.tooltip-content').forEach(el => el.classList.remove('open'));
+                }
+            });
+        });
+    </script>
+</body>
+</html>
